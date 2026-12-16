@@ -1,0 +1,26 @@
+{
+  "user": {
+    "name": "William",
+    "mission": "Build EDEN",
+    "budget": "$0"
+  },
+  "projects": [
+    {
+      "name": "EDEN",
+      "status": "Active",
+      "phase": "Phase 1: Foundation and Memory",
+      "goal": "Create a personal AI operating system"
+    }
+  ],
+  "memories": [
+    {
+      "category": "identity",
+      "note": "EDEN is a persistent personal AI operating system built in stages."
+    },
+    {
+      "category": "general",
+      "note": "i like apples",
+      "timestamp": "2026-12-16 04:20"
+    }
+  ]
+}
