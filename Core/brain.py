@@ -1,9 +1,11 @@
 import os
 import json
+import time
 from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from Tools.system_tools import save_memory, get_system_status
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -38,6 +40,10 @@ def build_system_instruction(memories: list) -> str:
         f"Core traits: {traits}.\n"
         f"Communication style: {style}\n\n"
         f"Persistent User Memories:\n{mem_lines}\n\n"
+        "Tool Guidelines:\n"
+        "- Automatically call `save_memory` whenever the user shares important personal facts, "
+        "goals, preferences, or asks you to remember something. Do not save trivial small talk.\n"
+        "- Call `get_system_status` whenever the user asks for the current time, date, or system status.\n\n"
         "Respond naturally as EDEN. Keep answers focused, practical, and free of fluff."
     )
 
@@ -49,25 +55,23 @@ class EdenBrain:
             raise ValueError("GEMINI_API_KEY not found in .env file.")
         self.client = genai.Client(api_key=api_key)
         self.model = "gemini-3.5-flash-lite"
-        self.history = []
+        self.tools = [save_memory, get_system_status]
+        self.chat = self.client.chats.create(model=self.model)
 
     def think(self, user_message: str, memories: list) -> str:
         system_instruction = build_system_instruction(memories)
-        self.history.append(
-            types.Content(role="user", parts=[types.Part.from_text(text=user_message)])
+        config = types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            tools=self.tools,
+            temperature=0.7,
         )
 
-        response = self.client.models.generate_content(
-            model=self.model,
-            contents=self.history,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.7,
-            ),
-        )
-
-        reply = response.text.strip()
-        self.history.append(
-            types.Content(role="model", parts=[types.Part.from_text(text=reply)])
-        )
-        return reply
+        for attempt in range(3):
+            try:
+                response = self.chat.send_message(user_message, config=config)
+                return response.text.strip()
+            except Exception as e:
+                if "503" in str(e) and attempt < 2:
+                    time.sleep(2)
+                    continue
+                raise
