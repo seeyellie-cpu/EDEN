@@ -7,6 +7,7 @@ from google import genai
 from google.genai import types
 from Tools.system_tools import save_memory, get_system_status
 from Tools.os_tools import open_application, open_website, open_folder
+from Tools.task_tools import add_task, list_tasks, complete_task
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -47,7 +48,8 @@ def build_system_instruction(memories: list) -> str:
         "- Call `get_system_status` whenever the user asks for the current time, date, or system status.\n"
         "- Call `open_application` when the user asks to launch or open a program or app.\n"
         "- Call `open_website` when the user asks to open a website or URL.\n"
-        "- Call `open_folder` when the user asks to open a local folder (such as downloads, desktop, documents, or eden).\n\n"
+        "- Call `open_folder` when the user asks to open a local folder (such as downloads, desktop, documents, or eden).\n"
+        "- Call `add_task`, `list_tasks`, or `complete_task` when the user wants to track, check, or finish tasks or study goals.\n\n"
         "Respond naturally as EDEN. Keep answers focused, practical, and free of fluff."
     )
 
@@ -65,6 +67,9 @@ class EdenBrain:
             open_application,
             open_website,
             open_folder,
+            add_task,
+            list_tasks,
+            complete_task,
         ]
         self.chat = self.client.chats.create(model=self.model)
 
