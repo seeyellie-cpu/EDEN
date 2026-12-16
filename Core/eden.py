@@ -1,49 +1,62 @@
-import json
 import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-sys.path.append(str(BASE_DIR))
+sys.path.insert(0, str(BASE_DIR))
 
-from Memory.memory_manager import add_memory, load_memories
-
-PERSONALITY_PATH = BASE_DIR / "Config" / "personality.json"
-
-
-def load_personality() -> dict:
-    with PERSONALITY_PATH.open("r", encoding="utf-8") as file:
-        return json.load(file)
+from Memory.memory_manager import load_memories, add_memory
+from Core.brain import EdenBrain, load_personality
 
 
-def boot() -> None:
-    memories_data = load_memories()
-    personality_data = load_personality()
+def boot():
+    personality = load_personality()
+    name = personality.get("name", "EDEN")
+    mem_data = load_memories()
+    memories = mem_data.get("memories", [])
 
-    user = memories_data.get("user", {})
-    projects = memories_data.get("projects", [])
-    memories = memories_data.get("memories", [])
-    traits = personality_data.get("traits", [])
-    active_project = projects[0] if projects else {}
+    print("=" * 45)
+    print(f"  {name} OS // ONLINE")
+    print(f"  Loaded memories: {len(memories)}")
+    print("  Commands: /remember <category>: <note> | /exit")
+    print("=" * 45)
 
-    print("Hello.")
-    print(f"I am {personality_data.get('name', 'EDEN')}.")
-    print("Personal AI Operating System")
-    print("Status: Online")
-    print("-" * 32)
-    print(f"User: {user.get('name') or 'Not set'}")
-    print(f"Active Project: {active_project.get('name', 'None')} ({active_project.get('phase', 'N/A')})")
-    print(f"Loaded Memories: {len(memories)}")
-    print(f"Personality Traits: {', '.join(traits)}")
-    print("-" * 32)
+    try:
+        brain = EdenBrain()
+    except Exception as e:
+        print(f"[BOOT ERROR] {e}")
+        return
 
+    while True:
+        try:
+            user_input = input("\nYou > ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print(f"\n{name} > Shutting down.")
+            break
 
-def main() -> None:
-    boot()
-    note = input("Add a test memory (or press Enter to skip): ").strip()
-    if note:
-        saved = add_memory("general", note)
-        print(f"Saved: [{saved['category']}] {saved['note']} ({saved['timestamp']})")
+        if not user_input:
+            continue
+
+        if user_input.lower() in ("/exit", "exit", "quit"):
+            print(f"{name} > Going offline.")
+            break
+
+        if user_input.lower().startswith("/remember "):
+            raw = user_input[10:].strip()
+            if ":" in raw:
+                category, note = raw.split(":", 1)
+            else:
+                category, note = "general", raw
+            entry = add_memory(category, note)
+            memories = load_memories().get("memories", [])
+            print(f"{name} > Saved [{entry['category']}]: {entry['note']}")
+            continue
+
+        try:
+            reply = brain.think(user_input, memories)
+            print(f"\n{name} > {reply}")
+        except Exception as e:
+            print(f"\n[API ERROR] {e}")
 
 
 if __name__ == "__main__":
-    main()
+    boot()
