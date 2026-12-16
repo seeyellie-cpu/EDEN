@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from Tools.system_tools import save_memory, get_system_status
+from Tools.os_tools import open_application, open_website, open_folder
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -43,7 +44,10 @@ def build_system_instruction(memories: list) -> str:
         "Tool Guidelines:\n"
         "- Automatically call `save_memory` whenever the user shares important personal facts, "
         "goals, preferences, or asks you to remember something. Do not save trivial small talk.\n"
-        "- Call `get_system_status` whenever the user asks for the current time, date, or system status.\n\n"
+        "- Call `get_system_status` whenever the user asks for the current time, date, or system status.\n"
+        "- Call `open_application` when the user asks to launch or open a program or app.\n"
+        "- Call `open_website` when the user asks to open a website or URL.\n"
+        "- Call `open_folder` when the user asks to open a local folder (such as downloads, desktop, documents, or eden).\n\n"
         "Respond naturally as EDEN. Keep answers focused, practical, and free of fluff."
     )
 
@@ -55,7 +59,13 @@ class EdenBrain:
             raise ValueError("GEMINI_API_KEY not found in .env file.")
         self.client = genai.Client(api_key=api_key)
         self.model = "gemini-3.5-flash-lite"
-        self.tools = [save_memory, get_system_status]
+        self.tools = [
+            save_memory,
+            get_system_status,
+            open_application,
+            open_website,
+            open_folder,
+        ]
         self.chat = self.client.chats.create(model=self.model)
 
     def think(self, user_message: str, memories: list) -> str:
